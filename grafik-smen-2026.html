@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>График смен врача 2026</title>
+    <style>
+        /* Базовые настройки */
+        :root {
+            --med-teal: #00897B;
+            --med-teal-light: #E0F2F1;
+            --med-blue: #1565C0;
+            --med-blue-light: #E3F2FD;
+            --med-dark: #263238;
+            --med-gray: #607D8B;
+            --shift-day: #FFD54F;
+            --shift-night: #37474F;
+            --bg-page: #F4F6F8; /* Темно-серый фон страницы */
+            --bg-container: #B0BEC5; /* Светло-серый фон графика (вместо белого) */
+            --bg-cell: #FFFFFF; /* Ячейки остаются белыми для контраста */
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background: var(--bg-page); 
+            margin: 20px; 
+            color: var(--med-dark);
+        }
+        
+        .container { 
+            max-width: 1050px; 
+            margin: 0 auto; 
+            background: var(--bg-container); /* Светло-серый фон контейнера */
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            position: relative; 
+            border-top: 6px solid var(--med-teal);
+        }
+        
+        /* Шапка */
+        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; border-bottom: 1px solid #CFD8DC; padding-bottom: 20px; }
+        .header-info h1 { margin: 0 0 5px 0; font-size: 26px; color: var(--med-teal); letter-spacing: 0.5px; }
+        .header-info .doctor-name { font-size: 18px; font-weight: 600; color: var(--med-dark); margin-bottom: 2px; }
+        .header-info .details { font-size: 14px; color: var(--med-gray); }
+        
+        /* Кнопка печати */
+        .btn-print {
+            padding: 10px 18px; background: var(--med-teal); color: white;
+            border: none; border-radius: 8px; cursor: pointer;
+            font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px;
+            transition: background 0.2s; box-shadow: 0 2px 5px rgba(0,137,123,0.3);
+        }
+        .btn-print:hover { background: #00695C; }
+
+        /* Статистика */
+        .stats-panel { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
+        .stat-card { 
+            flex: 1; min-width: 200px; background: #FFFFFF; padding: 15px; border-radius: 12px; 
+            border-left: 4px solid var(--med-teal); display: flex; flex-direction: column;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); /* Легкая тень для карточек статистики */
+        }
+        .stat-card.total { background: #FFFFFF; border-left-color: var(--med-blue); }
+        .stat-card h4 { margin: 0 0 8px 0; font-size: 13px; color: var(--med-gray); text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card .value { font-size: 20px; font-weight: 700; color: var(--med-dark); margin-bottom: 2px; }
+        .stat-card .label { font-size: 12px; color: var(--med-gray); }
+
+        /* Детальная статистика по сменам */
+        .detailed-stats { 
+            display: flex; gap: 15px; margin-bottom: 30px; background: #FFFFFF; padding: 15px; border-radius: 12px; border: 1px dashed #B0BEC5;
+        }
+        .detail-item { flex: 1; display: flex; align-items: center; gap: 10px; }
+        .detail-icon { font-size: 24px; }
+        .detail-text h5 { margin: 0; font-size: 12px; color: var(--med-gray); }
+        .detail-text p { margin: 0; font-size: 16px; font-weight: bold; color: var(--med-dark); }
+
+        /* Календарь */
+        .month-header { 
+            font-size: 20px; font-weight: 700; margin: 25px 0 15px 0; color: var(--med-dark); 
+            display: flex; align-items: center; gap: 10px;
+        }
+        .month-header::before { content: ''; display: block; width: 8px; height: 24px; background: var(--med-teal); border-radius: 4px; }
+        
+        .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 25px; }
+        .day-name { text-align: center; font-weight: 600; font-size: 13px; color: var(--med-gray); padding-bottom: 8px; text-transform: uppercase; }
+        
+        .day-cell { 
+            border-radius: 8px; padding: 8px; min-height: 85px; font-size: 12px; cursor: pointer; 
+            position: relative; display: flex; flex-direction: column; border: 1px solid #E0E0E0; 
+            transition: all 0.2s; background: var(--bg-cell); overflow: hidden;
+        }
+        .day-cell:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); border-color: #B0BEC5; z-index: 10;}
+        .date { font-weight: 700; font-size: 15px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+        
+        /* Смены */
+        .shift-day { background: var(--shift-day); color: #4E342E; border-color: #FFCA28; }
+        .shift-night { background: var(--shift-night); color: #fff; border-color: #455A64; }
+        
+        .shift-label { font-size: 10px; font-weight: 700; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; z-index: 2; }
+        .shift-time { font-size: 10px; margin-top: auto; opacity: 0.9; font-weight: 500; z-index: 2; }
+        .icon { font-size: 14px; }
+        
+        /* Выходные с картинкой */
+        .weekend { 
+            color: #fff;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            border-color: #B0BEC5; 
+            position: relative;
+            background-image: url('https://images.unsplash.com/photo-1522383225653-ed111181a951?q=80&w=600&auto=format&fit=crop'); 
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .weekend::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.25);
+            z-index: 1; border-radius: 7px;
+            transition: background 0.3s;
+        }
+        .weekend:hover::before { background: rgba(0, 0, 0, 0.1); }
+
+        .weekend .date { 
+            color: #fff; 
+            font-size: 16px; 
+            font-weight: 900; 
+            text-shadow: 0px 2px 4px rgba(0,0,0,0.9); 
+        }
+
+        .no-data { background: #F9F9F9; color: #CFD8DC; border-color: #E0E0E0; } /* Чуть темнее белого для пустых дней */
+        
+        /* Заметки */
+        .has-note::after { content: '📝'; position: absolute; bottom: 6px; right: 6px; font-size: 14px; opacity: 0.8; z-index: 3; }
+
+        /* Подвал */
+        .footer { 
+            margin-top: 30px; padding-top: 15px; border-top: 1px solid #CFD8DC; 
+            text-align: center; font-size: 12px; color: var(--med-gray); 
+            display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+        }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+
+        /* Модальное окно */
+        #modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(38, 50, 56, 0.6); justify-content: center; align-items: center; z-index: 100; backdrop-filter: blur(3px); }
+        .modal-box { background: #fff; padding: 25px; border-radius: 12px; width: 340px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border-top: 5px solid var(--med-teal); }
+        .modal-box h3 { margin-top: 0; font-size: 18px; color: var(--med-dark); border-bottom: 1px solid #ECEFF1; padding-bottom: 12px; margin-bottom: 15px; }
+        textarea { width: 100%; height: 100px; padding: 10px; margin-bottom: 15px; border: 1px solid #CFD8DC; border-radius: 6px; box-sizing: border-box; font-family: inherit; resize: vertical; }
+        textarea:focus { outline: none; border-color: var(--med-teal); box-shadow: 0 0 0 2px var(--med-teal-light); }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; }
+        .btn { padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s; }
+        .btn-save { background: var(--med-teal); color: #fff; }
+        .btn-save:hover { background: #00695C; }
+        .btn-cancel { background: #ECEFF1; color: var(--med-dark); }
+        .btn-cancel:hover { background: #CFD8DC; }
+
+        /* СТИЛИ ДЛЯ ПЕЧАТИ */
+        @media print {
+            body { background: #fff; margin: 0; padding: 0; }
+            .container { box-shadow: none; max-width: 100%; padding: 0; border-top: none; background: #fff; }
+            .btn-print { display: none !important; }
+            .has-note::after { display: none; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            
+            .day-cell { border: 1px solid #B0BEC5; }
+            .shift-day { background: var(--shift-day) !important; }
+            .shift-night { background: var(--shift-night) !important; }
+            
+            .weekend { background: #FFF8E1 !important; background-image: none !important; color: #FF8F00 !important; text-shadow: none !important; }
+            .weekend .date { color: #FF8F00 !important; text-shadow: none !important; }
+            .weekend::before { display: none; }
+            
+            .month-header { page-break-after: avoid; }
+            .calendar { page-break-inside: avoid; }
+            .footer { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="header-info">
+            <h1>ГРАФИК СМЕН</h1>
+            <div class="doctor-name">Богович Анастасия Романовна</div>
+            <div class="details">Врач-терапевт • Стаж с 2015 г. • 11. Терапевтическое отделение</div>
+        </div>
+        <button class="btn-print" onclick="window.print()">🖨️ Распечатать</button>
+    </div>
+
+    <!-- ОБЩАЯ СТАТИСТИКА -->
+    <div class="stats-panel">
+        <div class="stat-card">
+            <h4>Ноябрь 2026</h4>
+            <div class="value">17 смен</div>
+            <div class="label">110 часов</div>
+        </div>
+        <div class="stat-card">
+            <h4>Декабрь 2026</h4>
+            <div class="value">24 смены</div>
+            <div class="label">156 часов</div>
+        </div>
+        <div class="stat-card total">
+            <h4>Всего за период</h4>
+            <div class="value">41 смена</div>
+            <div class="label">266 часов</div>
+        </div>
+    </div>
+
+    <!-- ДЕТАЛЬНАЯ СТАТИСТИКА ПО ТИПАМ СМЕН -->
+    <div class="detailed-stats">
+        <div class="detail-item">
+            <div class="detail-icon">☀️</div>
+            <div class="detail-text">
+                <h5>Дневные смены (7 ч)</h5>
+                <p>22 смены <span style="font-weight:normal; font-size:14px; color:#607D8B;">(154 часа)</span></p>
+            </div>
+        </div>
+        <div class="detail-item" style="border-left: 1px solid #CFD8DC; padding-left: 15px;">
+            <div class="detail-icon">🌙</div>
+            <div class="detail-text">
+                <h5>Вечерние смены (6 ч)</h5>
+                <p>19 смен <span style="font-weight:normal; font-size:14px; color:#607D8B;">(112 часов)</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- НОЯБРЬ 2026 -->
+    <div class="month-header">Ноябрь 2026</div>
+    <div class="calendar">
+        <div class="day-name">Пн</div><div class="day-name">Вт</div><div class="day-name">Ср</div><div class="day-name">Чт</div><div class="day-name">Пт</div><div class="day-name">Сб</div><div class="day-name">Вс</div>
+
+        <!-- 1 ноября - воскресенье -->
+        <div class="day-cell no-data"></div>
+        <div class="day-cell no-data"></div>
+        <div class="day-cell no-data"></div>
+        <div class="day-cell no-data"></div>
+        <div class="day-cell no-data"></div>
+        <div class="day-cell no-data"></div>
+        <div class="day-cell weekend" onclick="openNote('2026-11-01', '01 Ноября 2026')"><div class="date">01</div></div>
+
+        <div class="day-cell no-data" onclick="openNote('2026-11-02', '02 Ноября 2026')"><div class="date">02</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-03', '03 Ноября 2026')"><div class="date">03 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-04', '04 Ноября 2026')"><div class="date">04 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell no-data" onclick="openNote('2026-11-05', '05 Ноября 2026')"><div class="date">05</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-06', '06 Ноября 2026')"><div class="date">06 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-11-07', '07 Ноября 2026')"><div class="date">07</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-11-08', '08 Ноября 2026')"><div class="date">08</div></div>
+
+        <div class="day-cell no-data" onclick="openNote('2026-11-09', '09 Ноября 2026')"><div class="date">09</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-10', '10 Ноября 2026')"><div class="date">10 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-11', '11 Ноября 2026')"><div class="date">11 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-12', '12 Ноября 2026')"><div class="date">12 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-13', '13 Ноября 2026')"><div class="date">13 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-14', '14 Ноября 2026')"><div class="date">14 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-11-15', '15 Ноября 2026')"><div class="date">15</div></div>
+
+        <div class="day-cell no-data" onclick="openNote('2026-11-16', '16 Ноября 2026')"><div class="date">16</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-17', '17 Ноября 2026')"><div class="date">17 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-18', '18 Ноября 2026')"><div class="date">18 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-19', '19 Ноября 2026')"><div class="date">19 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-20', '20 Ноября 2026')"><div class="date">20 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-21', '21 Ноября 2026')"><div class="date">21 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-11-22', '22 Ноября 2026')"><div class="date">22</div></div>
+
+        <div class="day-cell no-data" onclick="openNote('2026-11-23', '23 Ноября 2026')"><div class="date">23</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-24', '24 Ноября 2026')"><div class="date">24 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-25', '25 Ноября 2026')"><div class="date">25 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell no-data" onclick="openNote('2026-11-26', '26 Ноября 2026')"><div class="date">26</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-11-27', '27 Ноября 2026')"><div class="date">27 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-11-28', '28 Ноября 2026')"><div class="date">28 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-11-29', '29 Ноября 2026')"><div class="date">29</div></div>
+        
+        <div class="day-cell no-data" onclick="openNote('2026-11-30', '30 Ноября 2026')"><div class="date">30</div></div>
+    </div>
+
+    <!-- ДЕКАБРЬ 2026 -->
+    <div class="month-header">Декабрь 2026</div>
+    <div class="calendar">
+        <div class="day-name">Пн</div><div class="day-name">Вт</div><div class="day-name">Ср</div><div class="day-name">Чт</div><div class="day-name">Пт</div><div class="day-name">Сб</div><div class="day-name">Вс</div>
+
+        <div class="day-cell no-data"></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-01', '01 Декабря 2026')"><div class="date">01 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-02', '02 Декабря 2026')"><div class="date">02 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-12-03', '03 Декабря 2026')"><div class="date">03 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-12-04', '04 Декабря 2026')"><div class="date">04 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-12-05', '05 Декабря 2026')"><div class="date">05</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-12-06', '06 Декабря 2026')"><div class="date">06</div></div>
+
+        <div class="day-cell no-data" onclick="openNote('2026-12-07', '07 Декабря 2026')"><div class="date">07</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-12-08', '08 Декабря 2026')"><div class="date">08 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-09', '09 Декабря 2026')"><div class="date">09 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-10', '10 Декабря 2026')"><div class="date">10 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-12-11', '11 Декабря 2026')"><div class="date">11 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-12-12', '12 Декабря 2026')"><div class="date">12</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-12-13', '13 Декабря 2026')"><div class="date">13</div></div>
+
+        <div class="day-cell shift-night" onclick="openNote('2026-12-14', '14 Декабря 2026')"><div class="date">14 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-15', '15 Декабря 2026')"><div class="date">15 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell no-data" onclick="openNote('2026-12-16', '16 Декабря 2026')"><div class="date">16</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-17', '17 Декабря 2026')"><div class="date">17 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-18', '18 Декабря 2026')"><div class="date">18 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell weekend" onclick="openNote('2026-12-19', '19 Декабря 2026')"><div class="date">19</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-12-20', '20 Декабря 2026')"><div class="date">20 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+
+        <div class="day-cell shift-night" onclick="openNote('2026-12-21', '21 Декабря 2026')"><div class="date">21 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-22', '22 Декабря 2026')"><div class="date">22 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell no-data" onclick="openNote('2026-12-23', '23 Декабря 2026')"><div class="date">23</div></div>
+        <div class="day-cell no-data" onclick="openNote('2026-12-24', '24 Декабря 2026')"><div class="date">24</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-25', '25 Декабря 2026')"><div class="date">25 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-12-26', '26 Декабря 2026')"><div class="date">26 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-day" onclick="openNote('2026-12-27', '27 Декабря 2026')"><div class="date">27 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+
+        <div class="day-cell shift-day" onclick="openNote('2026-12-28', '28 Декабря 2026')"><div class="date">28 <span class="icon">☀️</span></div><div class="shift-label">1 СМЕНА</div><div class="shift-time">08:00-15:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-29', '29 Декабря 2026')"><div class="date">29 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell shift-night" onclick="openNote('2026-12-30', '30 Декабря 2026')"><div class="date">30 <span class="icon">🌙</span></div><div class="shift-label">2 СМЕНА</div><div class="shift-time">15:00-21:00</div></div>
+        <div class="day-cell no-data" onclick="openNote('2026-12-31', '31 Декабря 2026')"><div class="date">31</div></div>
+        <div class="day-cell no-data"></div>
+        <div class="day-cell no-data"></div>
+        <div class="day-cell no-data"></div>
+    </div>
+    
+    <div class="footer">
+        <div class="legend-item"><span style="color: var(--shift-day); font-size: 16px;">☀️</span> Дневная смена (7 ч)</div>
+        <div class="legend-item"><span style="color: var(--shift-night); font-size: 16px;">🌙</span> Вечерняя смена (6 ч)</div>
+        <div class="legend-item"><span>🌸</span> Выходной день</div>
+        <div class="legend-item"><span>📝</span> Кликните на день, чтобы добавить заметку</div>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО -->
+<div id="modal">
+    <div class="modal-box">
+        <h3 id="modal-title">Заметка</h3>
+        <textarea id="note-text" placeholder="Введите текст заметки..."></textarea>
+        <div class="modal-buttons">
+            <button class="btn btn-cancel" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-save" onclick="saveNote()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var currentDate = '';
+
+    function openNote(date, title) {
+        currentDate = date;
+        document.getElementById('modal-title').innerText = title;
+        
+        try {
+            var saved = localStorage.getItem('note_' + date);
+            document.getElementById('note-text').value = saved ? saved : '';
+        } catch (e) {
+            document.getElementById('note-text').value = '';
+        }
+        
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+        currentDate = '';
+    }
+
+    function saveNote() {
+        var text = document.getElementById('note-text').value;
+        try {
+            if (text.trim() !== '') {
+                localStorage.setItem('note_' + currentDate, text);
+            } else {
+                localStorage.removeItem('note_' + currentDate);
+            }
+        } catch (e) {
+            alert('Внимание: в этом режиме заметки не сохраняются. Скачайте файл на компьютер и откройте его в браузере.');
+        }
+        closeModal();
+        checkAllNotes();
+    }
+
+    function checkAllNotes() {
+        var cells = document.querySelectorAll('.day-cell');
+        for (var i = 0; i < cells.length; i++) {
+            var onclickText = cells[i].getAttribute('onclick');
+            if (onclickText) {
+                var match = onclickText.match(/'([^']+)'/);
+                if (match && match[1]) {
+                    var dateKey = match[1];
+                    try {
+                        if (localStorage.getItem('note_' + dateKey)) {
+                            cells[i].classList.add('has-note');
+                        } else {
+                            cells[i].classList.remove('has-note');
+                        }
+                    } catch (e) {}
+                }
+            }
+        }
+    }
+
+    window.onload = checkAllNotes;
+</script>
+
+</body>
+</html>
